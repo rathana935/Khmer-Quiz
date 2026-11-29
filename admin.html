@@ -36,6 +36,7 @@ main{padding:26px;max-width:1500px;width:100%;margin:auto}.top{display:flex;just
       <button class="active" data-page="overview">▦ &nbsp; Overview</button>
       <button data-page="deposits">＄ &nbsp; Advertiser deposits</button>
       <button data-page="withdrawals">⇧ &nbsp; Worker withdrawals</button>
+      <button data-page="earnings">🪙 &nbsp; User Earnings / CSV</button>
       <button data-page="campaigns">▤ &nbsp; Campaigns</button>
       <button data-page="submissions">✓ &nbsp; Task submissions</button>
       <button data-page="products">▣ &nbsp; Products</button>
@@ -64,6 +65,10 @@ main{padding:26px;max-width:1500px;width:100%;margin:auto}.top{display:flex;just
     </section>
     <section class="page" id="page-withdrawals">
       <div class="panel"><div class="toolbar"><h2>Worker withdrawal requests</h2><input id="withdrawSearch" placeholder="Search Telegram ID / method"></div><div id="withdrawalsTable" class="empty">Loading withdrawals…</div></div>
+    </section>
+    <section class="page" id="page-earnings">
+      <div class="notice">User-level Worker Earnings report from the server ledger. Date filters apply to earned and deducted transactions; current balance is the live balance.</div>
+      <div class="panel"><div class="toolbar"><h2>User earnings report</h2><div class="filters"><label>From <input id="earningFrom" type="date"></label><label>To <input id="earningTo" type="date"></label><input id="earningTelegramId" inputmode="numeric" placeholder="Filter Telegram ID"><button class="primary" id="loadEarningsBtn">Load report</button><button class="ghost" id="downloadEarningsBtn" disabled>⬇ Download CSV</button></div></div><div class="grid" style="margin:14px 0"><div class="metric"><div class="label">Users</div><div class="num" id="earningUsers">—</div></div><div class="metric"><div class="label">Total earned coins</div><div class="num" id="earningTotal">—</div></div><div class="metric"><div class="label">Current worker balance</div><div class="num" id="earningBalance">—</div></div></div><div id="earningsTable" class="empty">Choose filters and load the report.</div></div>
     </section>
     <section class="page" id="page-campaigns">
       <div class="panel"><div class="toolbar"><h2>Campaign management</h2><input id="campaignSearch" placeholder="Search title / owner / type"></div><div id="campaignsTable" class="empty">Loading campaigns…</div></div>
@@ -108,6 +113,7 @@ let adminSecret = "";
 let dataStore = {deposits:[],withdrawals:[],campaigns:[],submissions:[],products:[],storeOrders:[],serviceOrders:[]};
 let knownServiceOrderIds = new Set();
 let knownStoreOrderIds = new Set();
+let earningsReportQuery = "";
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const usdMicros = v => "$" + (Number(v||0)/1000000).toFixed(2);
@@ -138,10 +144,11 @@ function showPage(name){
   document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
   $("page-"+name).classList.add("active");
   document.querySelectorAll(".nav button").forEach(x=>x.classList.toggle("active",x.dataset.page===name));
-  $("pageTitle").textContent=({overview:"Overview",deposits:"Advertiser deposits",withdrawals:"Worker withdrawals",campaigns:"Campaigns",submissions:"Task submissions",products:"Product Management",storeorders:"Store Orders",serviceorders:"Phone & Game Top Up Orders"})[name];
+  $("pageTitle").textContent=({overview:"Overview",deposits:"Advertiser deposits",withdrawals:"Worker withdrawals",campaigns:"Campaigns",submissions:"Task submissions",products:"Product Management",storeorders:"Store Orders",serviceorders:"Phone & Game Top Up Orders",earnings:"User Earnings / CSV"})[name];
   if(name!=="overview")renderAll();
   if(name==="storeorders")refreshStoreOrders();
   if(name==="serviceorders")refreshServiceOrders();
+  if(name==="earnings")loadEarningsReport();
 }
 function pill(status){return `<span class="pill ${esc(String(status||"").toLowerCase())}">${esc(status||"unknown")}</span>`}
 function table(headers,rows){if(!rows.length)return '<div class="empty">No records found.</div>';return `<div class="tablewrap"><table><thead><tr>${headers.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`}
@@ -185,6 +192,34 @@ function updateMetrics(){
   ].map(([label,count,page])=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 4px;border-bottom:1px solid #203450"><span>${label}</span><button onclick="showPage('${page}')">${count} · Open</button></div>`).join("");
 }
 function renderAll(){renderDeposits();renderWithdrawals();renderCampaigns();renderSubmissions();renderProducts();renderStoreOrders();renderServiceOrders()}
+function earningsFilters(){const p=new URLSearchParams();for(const [id,key] of [["earningFrom","from"],["earningTo","to"],["earningTelegramId","telegramId"]]){const v=$(id).value.trim();if(v)p.set(key,v)}return p.toString()}
+function formatCoins(v){return Number(v||0).toLocaleString(undefined,{maximumFractionDigits:2})}
+async function loadEarningsReport(){
+  if(!adminSecret)return;
+  const btn=$("loadEarningsBtn");if(btn)btn.disabled=true;
+  $("earningsTable").textContent="Loading earnings report…";$("downloadEarningsBtn").disabled=true;
+  try{
+    const data=await api("/api/admin/worker-earnings?"+earningsFilters());
+    const rows=Array.isArray(data.rows)?data.rows:[];
+    const total=rows.reduce((n,x)=>n+Number(x.total_earned||0),0);
+    const balance=rows.reduce((n,x)=>n+Number(x.current_balance||0),0);
+    $("earningUsers").textContent=rows.length.toLocaleString();
+    $("earningTotal").textContent=formatCoins(total);
+    $("earningBalance").textContent=formatCoins(balance);
+    $("earningsTable").innerHTML=table(["Telegram ID","Username","Name","Plan","Total earned","Monetag","Adsun","CleanAds","Faucet","Tasks","Referrals","Deductions","Current balance","Entries"],rows.map(x=>`<tr><td>${esc(x.telegram_user_id||x.account_id)}</td><td>${esc(x.username?"@"+x.username:"—")}</td><td>${esc(x.first_name||"—")}</td><td>${esc(x.membership||"Free")}</td><td><b>${formatCoins(x.total_earned)}</b></td><td>${formatCoins(x.monetag)}</td><td>${formatCoins(x.adsun)}</td><td>${formatCoins(x.cleanads)}</td><td>${formatCoins(x.faucet)}</td><td>${formatCoins(x.tasks)}</td><td>${formatCoins(x.referrals)}</td><td>${formatCoins(x.deductions)}</td><td>${formatCoins(x.current_balance)}</td><td>${Number(x.ledger_entries||0)}</td></tr>`));
+    earningsReportQuery=earningsFilters();$("downloadEarningsBtn").disabled=false;
+  }catch(e){$("earningsTable").textContent=e.message;toast(e.message,true)}
+  finally{if(btn)btn.disabled=false}
+}
+async function downloadEarningsCsv(){
+  if(!adminSecret)return;
+  const btn=$("downloadEarningsBtn");btn.disabled=true;
+  try{
+    const response=await fetch(API_URL+"/api/admin/worker-earnings.csv?"+earningsReportQuery,{headers:{"X-Admin-Secret":adminSecret},cache:"no-store"});
+    if(!response.ok){const body=await response.json().catch(()=>({}));throw new Error(body.error||"CSV export failed ("+response.status+")")}
+    const blob=await response.blob();const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="khmer-earn-user-earnings.csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast("CSV report downloaded.");
+  }catch(e){toast(e.message,true)}finally{btn.disabled=false}
+}
 function renderDeposits(){
  const q=($("depositSearch")?.value||"").toLowerCase();
  const items=dataStore.deposits.filter(x=>(String(x.username||"")+" "+String(x.telegram_id||"")+" "+String(x.payment_reference||"")).toLowerCase().includes(q));
@@ -303,6 +338,7 @@ $("productPrice").addEventListener("input",updatePricePreview);$("clearProductBt
 
 $("loginBtn").addEventListener("click",unlock);$("secretInput").addEventListener("keydown",e=>{if(e.key==="Enter")unlock()});
 $("refreshBtn").addEventListener("click",refreshAll);$("lockBtn").addEventListener("click",lock);
+$("loadEarningsBtn").addEventListener("click",loadEarningsReport);$("downloadEarningsBtn").addEventListener("click",downloadEarningsCsv);
 document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
 ["depositStatus","depositSearch","withdrawSearch","campaignSearch","submissionSearch","storeOrderStatus","serviceOrderStatus"].forEach(id=>$(id).addEventListener("input",()=>{if(id==="depositStatus"||id==="storeOrderStatus"||id==="serviceOrderStatus")refreshAll();else renderAll()}));
 // Poll order queues while the admin dashboard is unlocked so new customer orders appear automatically.
