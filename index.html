@@ -493,6 +493,13 @@ a{color:var(--blue);overflow-wrap:anywhere}
   </div>
   <button class="dark full hidden" id="editWithdrawProfileBtn" onclick="editWithdrawalPaymentProfile()">Edit Saved Details</button>
 </div>
+<div class="proof-box" id="withdrawQrUploadBox">
+  <strong>Payment QR Code <span style="color:var(--red)">*</span></strong>
+  <p class="muted">Upload the QR code that the administrator should use to send your withdrawal. JPG, PNG or WEBP · Maximum 5 MB.</p>
+  <input id="withdrawQrFile" type="file" accept="image/jpeg,image/png,image/webp" required/>
+  <img id="withdrawQrPreview" class="hidden" alt="Withdrawal QR code preview" style="display:block;max-width:220px;max-height:220px;object-fit:contain;margin:10px auto;border:1px solid var(--border);border-radius:10px;padding:6px;background:#fff"/>
+  <div class="fine" id="withdrawQrFileName">QR image is required before submitting.</div>
+</div>
 <div class="notice" id="withdrawMessage">Your coins are reserved when the request is submitted. Rejected requests are refunded.</div>
 <button class="full" id="withdrawSubmitBtn" onclick="submitWithdrawal()">Submit Withdrawal Request</button>
 <div class="row"><h3>Withdrawal History</h3><button class="dark" onclick="loadWithdrawalHistory()">Refresh</button></div>
@@ -1031,8 +1038,9 @@ async function apiRequest(path, options = {}) {
     throw new Error("Your Telegram account is not authenticated. Open this app inside Telegram.");
   }
 
+  const isMultipart = typeof FormData !== "undefined" && options.body instanceof FormData;
   const headers = {
-    "Content-Type": "application/json",
+    ...(!isMultipart ? {"Content-Type": "application/json"} : {}),
     "Authorization": "Bearer " + authToken,
     ...(options.headers || {})
   };
@@ -2507,31 +2515,69 @@ function showHistory(containerId, rows, kind) {
   }).join('');
 }
 
+function getWithdrawalQrFile() {
+  return $("withdrawQrFile")?.files?.[0] || null;
+}
+
+function previewWithdrawalQr() {
+  const file = getWithdrawalQrFile();
+  const preview = $("withdrawQrPreview");
+  const name = $("withdrawQrFileName");
+  if (!preview || !name) return;
+  if (!file) {
+    preview.removeAttribute("src");
+    preview.classList.add("hidden");
+    name.textContent = "QR image is required before submitting.";
+    return;
+  }
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
+    preview.removeAttribute("src");
+    preview.classList.add("hidden");
+    name.textContent = file.size > 5 * 1024 * 1024 ? "File is larger than 5 MB." : "Choose a JPG, PNG or WEBP image.";
+    return;
+  }
+  preview.src = URL.createObjectURL(file);
+  preview.classList.remove("hidden");
+  name.textContent = file.name + " · " + (file.size / 1024 / 1024).toFixed(2) + " MB";
+}
+
+$("withdrawQrFile")?.addEventListener("change", previewWithdrawalQr);
+
 async function submitWithdrawal() {
-  const button = $('withdrawSubmitBtn');
-  const amountCoins = Number($('withdrawAmount').value);
-  const method = $('withdrawMethod').value;
+  const button = $("withdrawSubmitBtn");
+  const amountCoins = Number($("withdrawAmount").value);
+  const method = $("withdrawMethod").value;
   const savedProfile = withdrawalPaymentProfiles[method];
+  const qrFile = getWithdrawalQrFile();
   if (!Number.isFinite(amountCoins) || amountCoins < 2000 || !Number.isInteger(amountCoins)) {
-    showMessage('withdrawMessage', 'Enter a whole-number amount of at least 2,000 coins.', 'error'); return;
+    showMessage("withdrawMessage", "Enter a whole-number amount of at least 2,000 coins.", "error"); return;
   }
   if (!savedProfile?.saved) {
-    showMessage('withdrawMessage', 'Save your payment details for the selected method before withdrawing.', 'error'); return;
+    showMessage("withdrawMessage", "Save your payment details for the selected method before withdrawing.", "error"); return;
   }
-  if (!confirm(`Submit a withdrawal request for ${formatCoins(amountCoins)} coins using ${method}?`)) return;
-  button.disabled = true; button.textContent = 'Submitting...';
+  if (!qrFile) {
+    showMessage("withdrawMessage", "Upload your payment QR code image before submitting.", "error"); return;
+  }
+  if (!["image/jpeg", "image/png", "image/webp"].includes(qrFile.type) || qrFile.size > 5 * 1024 * 1024) {
+    showMessage("withdrawMessage", "Choose a JPG, PNG or WEBP QR image no larger than 5 MB.", "error"); return;
+  }
+  if (!confirm(`Submit a withdrawal request for ${formatCoins(amountCoins)} coins using ${method}, with the uploaded QR code?`)) return;
+  button.disabled = true; button.textContent = "Uploading QR & submitting...";
   try {
-    const data = await apiRequest('/api/worker/withdraw', {
-      method: 'POST',
-      body: JSON.stringify({ amountCoins, method })
-    });
-    showMessage('withdrawMessage', data.message || 'Withdrawal request submitted and is pending administrator review.', 'success');
-    $('withdrawAmount').value = '';
+    const form = new FormData();
+    form.append("amountCoins", String(amountCoins));
+    form.append("method", method);
+    form.append("qrCode", qrFile);
+    const data = await apiRequest("/api/worker/withdraw", { method: "POST", body: form });
+    showMessage("withdrawMessage", data.message || "Withdrawal request submitted with your QR code for administrator review.", "success");
+    $("withdrawAmount").value = "";
+    $("withdrawQrFile").value = "";
+    previewWithdrawalQr();
     await Promise.all([loadProfile(), loadWithdrawalHistory()]);
   } catch (error) {
-    showMessage('withdrawMessage', error.message, 'error');
+    showMessage("withdrawMessage", error.message, "error");
   } finally {
-    button.disabled = false; button.textContent = 'Submit Withdrawal Request';
+    button.disabled = false; button.textContent = "Submit Withdrawal Request";
   }
 }
 
