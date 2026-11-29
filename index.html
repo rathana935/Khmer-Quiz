@@ -3461,6 +3461,41 @@ async function refreshAll() {
 // START APPLICATION
 // ============================================
 
+// ============================================
+// CLEANADS HOME BANNER
+// ============================================
+const CLEANADS_HOME_BANNER_PLACEMENT_ID = "pl_z6mZTK9V5WEU";
+
+function loadCleanAdsHomeBanner() {
+  const slot = $("homeAdSlot");
+  const placeholder = $("homeAdPlaceholder");
+  if (!slot || !window.CleanAds || typeof window.CleanAds.banner !== "function") {
+    console.warn("CleanAds banner SDK unavailable; keeping the Home ad placeholder.");
+    return;
+  }
+
+  try {
+    if (placeholder) placeholder.remove();
+    const result = window.CleanAds.banner({
+      placementId: CLEANADS_HOME_BANNER_PLACEMENT_ID,
+      container: slot
+    });
+    if (result && typeof result.catch === "function") {
+      result.catch(error => {
+        console.warn("CleanAds Home banner failed to load:", error);
+        if (!slot.querySelector("iframe, img, [data-cleanads]")) {
+          slot.innerHTML = '<div class="home-ad-placeholder" id="homeAdPlaceholder"><span class="home-ad-placeholder-icon" aria-hidden="true">▧</span><strong>Sponsored content</strong><span>Advertisement space · 300 × 250</span><span>Ad temporarily unavailable</span></div>';
+        }
+      });
+    }
+  } catch (error) {
+    console.warn("CleanAds Home banner could not be initialized:", error);
+    if (!slot.querySelector("iframe, img, [data-cleanads]")) {
+      slot.innerHTML = '<div class="home-ad-placeholder" id="homeAdPlaceholder"><span class="home-ad-placeholder-icon" aria-hidden="true">▧</span><strong>Sponsored content</strong><span>Advertisement space · 300 × 250</span><span>Ad temporarily unavailable</span></div>';
+    }
+  }
+}
+
 campaignFields();
 
 authenticateTelegram().then(authenticated => {
