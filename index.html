@@ -11,7 +11,6 @@
 <script src="https://libtl.com/sdk.js" data-zone="12341874" data-sdk="show_12341874"></script>
 <script src="https://api.adsun.io/sdk.js"></script>
 <script src="https://api.cleanads.ai/sdk/v1.js"></script>
-<script src="https://sad.adsgram.ai/js/sad.min.js"></script>
 <script async="" defer="" src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoaded&amp;render=explicit"></script>
 <style>
 :root{--bg:#0b1120;--panel:#151f32;--panel2:#202e45;--text:#f5f7ff;--muted:#9ba9c0;--gold:#f6c453;--blue:#61a9ff;--green:#37d69a;--red:#f16b6b;--border:#293953}
@@ -831,12 +830,15 @@ a{color:var(--blue);overflow-wrap:anywhere}
 // ============================================
 
 const API_URL = "https://khmer-quiz-backend.onrender.com";
-const ADSGRAM_INTERSTITIAL_BLOCK_ID = "int-60936";
-const ADSGRAM_INTERSTITIAL_COOLDOWN_MS = 5 * 60 * 1000;
-const ADSGRAM_LAST_SHOWN_KEY = "kem_adsgram_interstitial_last_shown";
+const ADSUN_INTERSTITIAL_BLOCK_ID = "50367";
+const CLEANADS_INTERSTITIAL_PLACEMENT_ID = "pl_aUMZTCbkGJ_G";
+const MARKETPLACE_INTERSTITIAL_INTERVAL_MS = 120 * 1000;
+const MARKETPLACE_INTERSTITIAL_DAILY_LIMIT = 10;
+const MARKETPLACE_INTERSTITIAL_LAST_KEY = "kem_market_interstitial_last";
+let marketplaceInterstitialBusy = false;
+let adsunInterstitialController = null;
+
 const tg = window.Telegram?.WebApp;
-let adsgramInterstitialController = null;
-let adsgramInterstitialBusy = false;
 
 let authToken = null;
 let currentUser = null;
@@ -2304,6 +2306,9 @@ function go(id, button) {
  if (id === "smartLinks") {
   loadSmartLinks();
  }
+
+  // Non-rewarded interstitials run only after intentional page navigation.
+  void maybeShowMarketplaceInterstitial();
 }
 
 // ============================================
@@ -3300,41 +3305,96 @@ async function watchCleanAdsReward() {
 // Kept separate; task submission no longer triggers an automatic ad.
 // ============================================
 
-async function maybeShowAdsgramInterstitial(reason) {
-  if (adsgramInterstitialBusy) return false;
-  if (!tg || !tg.initData) return false;
-  if (!window.Adsgram || typeof window.Adsgram.init !== "function") {
-    console.warn("AdsGram SDK is not available; continuing without an ad.");
-    return false;
-  }
+// ============================================
+// NON-REWARDED MARKETPLACE INTERSTITIAL ADS
+// One network per navigation; try the other network if the first has no fill.
+// Daily caps are per browser installation. These ads never grant coins.
+// ============================================
 
-  let lastShown = 0;
+function marketplaceLocalDateKey() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+
+function readMarketplaceAdState(network) {
+  const key = "kem_market_interstitial_" + network + "_" + marketplaceLocalDateKey();
   try {
-    lastShown = Number(localStorage.getItem(ADSGRAM_LAST_SHOWN_KEY) || 0);
-  } catch (_) {}
-  if (Date.now() - lastShown < ADSGRAM_INTERSTITIAL_COOLDOWN_MS) return false;
+    const count = Number(localStorage.getItem(key) || 0);
+    return { key, count: Number.isFinite(count) ? count : 0 };
+  } catch (_) { return { key, count: 0 }; }
+}
 
-  adsgramInterstitialBusy = true;
-  // Record the attempt before showing, so repeated submissions do not
-  // trigger repeated requests when AdsGram has no available ad.
-  try { localStorage.setItem(ADSGRAM_LAST_SHOWN_KEY, String(Date.now())); } catch (_) {}
+function writeMarketplaceAdState(key, count) {
+  try { localStorage.setItem(key, String(count)); } catch (_) {}
+}
 
+function getCleanAdsAnonymousInstallId() {
+  const key = "kem_cleanads_anonymous_install_id";
   try {
-    if (!adsgramInterstitialController) {
-      adsgramInterstitialController = window.Adsgram.init({
-        blockId: ADSGRAM_INTERSTITIAL_BLOCK_ID,
-        debug: false
-      });
+    let id = localStorage.getItem(key);
+    if (!id) {
+      id = window.crypto?.randomUUID ? window.crypto.randomUUID()
+        : "kem-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
+      localStorage.setItem(key, id);
     }
-    await adsgramInterstitialController.show();
-    return true;
-  } catch (error) {
-    // No ad or playback error must never interrupt the user's task flow.
-    console.warn("AdsGram interstitial was not shown:", error);
-    return false;
-  } finally {
-    adsgramInterstitialBusy = false;
+    return id;
+  } catch (_) { return "kem-anon-" + Math.random().toString(36).slice(2); }
+}
+
+function marketplaceInterstitialAllowed(network) {
+  return readMarketplaceAdState(network).count < MARKETPLACE_INTERSTITIAL_DAILY_LIMIT;
+}
+
+async function showAdsunMarketplaceInterstitial() {
+  if (!window.Adsun || typeof window.Adsun.init !== "function") throw new Error("Adsun SDK unavailable");
+  if (!adsunInterstitialController) {
+    adsunInterstitialController = window.Adsun.init({ blockId: ADSUN_INTERSTITIAL_BLOCK_ID, debug: false });
   }
+  const result = await adsunInterstitialController.show();
+  if (result && result.done === false) throw new Error(result.description || "Adsun interstitial did not complete");
+  return true;
+}
+
+async function showCleanAdsMarketplaceInterstitial() {
+  if (!window.CleanAds || typeof window.CleanAds.init !== "function") throw new Error("CleanAds SDK unavailable");
+  const ad = window.CleanAds.init({
+    placementId: CLEANADS_INTERSTITIAL_PLACEMENT_ID,
+    userId: getCleanAdsAnonymousInstallId(),
+    test: false
+  });
+  await ad.show();
+  return true;
+}
+
+async function maybeShowMarketplaceInterstitial() {
+  if (marketplaceInterstitialBusy || !tg?.initData || document.visibilityState === "hidden") return false;
+  let lastShown = 0;
+  try { lastShown = Number(localStorage.getItem(MARKETPLACE_INTERSTITIAL_LAST_KEY) || 0); } catch (_) {}
+  if (Date.now() - lastShown < MARKETPLACE_INTERSTITIAL_INTERVAL_MS) return false;
+
+  const candidates = ["adsun", "cleanads"]
+    .filter(marketplaceInterstitialAllowed)
+    .sort((a, b) => readMarketplaceAdState(a).count - readMarketplaceAdState(b).count);
+  if (!candidates.length) return false;
+
+  marketplaceInterstitialBusy = true;
+  try {
+    for (const network of candidates) {
+      const state = readMarketplaceAdState(network);
+      // Count attempts too, so a no-fill response cannot cause repeated request spam.
+      writeMarketplaceAdState(state.key, state.count + 1);
+      try {
+        if (network === "adsun") await showAdsunMarketplaceInterstitial();
+        else await showCleanAdsMarketplaceInterstitial();
+        try { localStorage.setItem(MARKETPLACE_INTERSTITIAL_LAST_KEY, String(Date.now())); } catch (_) {}
+        return true;
+      } catch (error) {
+        console.warn(network + " interstitial unavailable; continuing normally:", error);
+      }
+    }
+    try { localStorage.setItem(MARKETPLACE_INTERSTITIAL_LAST_KEY, String(Date.now())); } catch (_) {}
+    return false;
+  } finally { marketplaceInterstitialBusy = false; }
 }
 
 // ============================================
