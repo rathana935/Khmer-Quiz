@@ -470,15 +470,25 @@ a{color:var(--blue);overflow-wrap:anywhere}
 <input id="withdrawAmount" min="2000" placeholder="Minimum 2,000 coins" step="1" type="number"/>
 <label>Payment method</label>
 <select id="withdrawMethod" onchange="renderWithdrawalPaymentProfile()">
-<option value="ABA Bank">ABA Bank</option>
+<option value="Bank Transfer">Bank Transfer · Any Cambodian bank</option>
 <option value="USDT - TON Network">USDT · TON Network</option>
 </select>
 <div class="proof-box" id="withdrawPaymentProfile">
-  <div class="row"><strong id="withdrawProfileTitle">ABA Bank details</strong><span class="status" id="withdrawProfileStatus">Not saved</span></div>
-  <p class="muted" id="withdrawProfileSummary">Save your ABA account name and account number once. They will be reused for future withdrawals.</p>
+  <div class="row"><strong id="withdrawProfileTitle">Bank account details</strong><span class="status" id="withdrawProfileStatus">Not saved</span></div>
+  <p class="muted" id="withdrawProfileSummary">Enter your bank account details once. Any Cambodian bank is accepted.</p>
   <div id="withdrawProfileEditor">
-    <label id="withdrawProfileInputLabel">Account holder name and ABA account number</label>
-    <textarea id="withdrawProfileInput" maxlength="300" placeholder="Name on account and ABA account number"></textarea>
+    <div id="bankAccountFields">
+      <label for="withdrawBankAccountNumber">ACCOUNT NUMBER</label>
+      <input id="withdrawBankAccountNumber" maxlength="60" autocomplete="off" placeholder="Enter your bank account number"/>
+      <label for="withdrawBankAccountName">ACCOUNT NAME</label>
+      <input id="withdrawBankAccountName" maxlength="120" autocomplete="name" placeholder="Enter the account holder name"/>
+      <label for="withdrawBankName">BANK NAME</label>
+      <input id="withdrawBankName" maxlength="100" placeholder="e.g. ABA, ACLEDA, Wing, Canadia, Sathapana"/>
+    </div>
+    <div id="cryptoWalletFields" class="hidden">
+      <label id="withdrawProfileInputLabel">USDT wallet address on TON network</label>
+      <textarea id="withdrawProfileInput" maxlength="300" placeholder="Paste your TON wallet address"></textarea>
+    </div>
     <button class="dark full" id="saveWithdrawProfileBtn" onclick="saveWithdrawalPaymentProfile()">Save Payment Details</button>
   </div>
   <button class="dark full hidden" id="editWithdrawProfileBtn" onclick="editWithdrawalPaymentProfile()">Edit Saved Details</button>
@@ -820,12 +830,16 @@ a{color:var(--blue);overflow-wrap:anywhere}
 </div>
 <div class="card">
 <h3>Referral Program</h3>
-<p class="muted">Referral commissions are credited to your Worker wallet when your referred users complete eligible tasks and their rewards are approved.</p>
+<p class="muted">Referral commissions are credited to your Worker wallet when your referred users complete eligible tasks and their rewards are approved. Signup bonuses are also paid for eligible new referrals.</p>
 <div class="feature"><span>Free</span><strong>3% commission · 50 bonus</strong></div>
 <div class="feature"><span>Bronze</span><strong>4% commission · 60 bonus</strong></div>
 <div class="feature"><span>Silver</span><strong>5% commission · 75 bonus</strong></div>
 <div class="feature"><span>Gold</span><strong>6% commission · 100 bonus</strong></div>
 <div class="feature"><span>VIP</span><strong>8% commission · 125 bonus</strong></div>
+<h3>🎁 Referral Milestone Bonus</h3>
+<p class="muted">Earn an extra 10,000 coins for every 20 successful referrals. Paid automatically in addition to regular referral rewards.</p>
+<div class="feature"><span>Milestone progress</span><strong id="referralMilestoneProgress">0 / 20</strong></div>
+<div class="feature"><span>Milestone bonuses earned</span><strong id="referralMilestonesEarned">0 · 10,000 coins each</strong></div>
 </div>
 </section>
 <!-- PROFILE -->
@@ -2383,20 +2397,16 @@ let withdrawalPaymentProfiles = {};
 let editingWithdrawalProfile = false;
 
 function renderWithdrawalPaymentProfile() {
-  const method = $('withdrawMethod')?.value || 'ABA Bank';
-  const isABA = method === 'ABA Bank';
+  const method = $('withdrawMethod')?.value || 'Bank Transfer';
+  const isBank = method === 'Bank Transfer';
   const profile = withdrawalPaymentProfiles[method];
-  $('withdrawProfileTitle').textContent = isABA ? 'ABA Bank details' : 'USDT · TON wallet';
-  $('withdrawProfileInputLabel').textContent = isABA
-    ? 'Account holder name and ABA account number'
-    : 'USDT wallet address on TON network';
-  $('withdrawProfileInput').placeholder = isABA
-    ? 'Name on account and ABA account number'
-    : 'Paste your TON wallet address';
+  $('withdrawProfileTitle').textContent = isBank ? 'Bank account details' : 'USDT · TON wallet';
+  $('bankAccountFields').classList.toggle('hidden', !isBank);
+  $('cryptoWalletFields').classList.toggle('hidden', isBank);
   $('withdrawProfileSummary').textContent = profile?.saved && !editingWithdrawalProfile
-    ? 'Saved payment details: ' + profile.masked + '. These will be used automatically for withdrawals.'
-    : isABA
-      ? 'Save your ABA account holder name and account number once. They will be reused for future withdrawals.'
+    ? 'Saved payment details: ' + profile.masked + '. These will be used automatically for future withdrawals.'
+    : isBank
+      ? 'Enter Account Number, Account Name and Bank Name. Any Cambodian bank is accepted; save once and reuse for future withdrawals.'
       : 'Save your USDT wallet address on the TON network once. It will be reused for future withdrawals.';
   $('withdrawProfileStatus').textContent = profile?.saved ? 'Saved' : 'Not saved';
   $('withdrawProfileEditor').classList.toggle('hidden', Boolean(profile?.saved && !editingWithdrawalProfile));
@@ -2419,16 +2429,35 @@ async function loadWithdrawalPaymentProfiles() {
 function editWithdrawalPaymentProfile() {
   editingWithdrawalProfile = true;
   $('withdrawProfileInput').value = '';
+  $('withdrawBankAccountNumber').value = '';
+  $('withdrawBankAccountName').value = '';
+  $('withdrawBankName').value = '';
   renderWithdrawalPaymentProfile();
-  $('withdrawProfileInput').focus();
+  if ($('withdrawMethod').value === 'Bank Transfer') $('withdrawBankAccountNumber').focus();
+  else $('withdrawProfileInput').focus();
 }
 
 async function saveWithdrawalPaymentProfile() {
   const method = $('withdrawMethod').value;
-  const paymentDetails = $('withdrawProfileInput').value.trim();
-  if (paymentDetails.length < 5) {
-    showMessage('withdrawMessage', 'Please enter your complete payment details.', 'error');
-    return;
+  let payload;
+  if (method === 'Bank Transfer') {
+    const bankAccount = {
+      accountNumber: $('withdrawBankAccountNumber').value.trim(),
+      accountName: $('withdrawBankAccountName').value.trim(),
+      bankName: $('withdrawBankName').value.trim()
+    };
+    if (!bankAccount.accountNumber || !bankAccount.accountName || !bankAccount.bankName) {
+      showMessage('withdrawMessage', 'Please complete Account Number, Account Name and Bank Name.', 'error');
+      return;
+    }
+    payload = { method, bankAccount };
+  } else {
+    const paymentDetails = $('withdrawProfileInput').value.trim();
+    if (paymentDetails.length < 20) {
+      showMessage('withdrawMessage', 'Please enter your complete TON wallet address.', 'error');
+      return;
+    }
+    payload = { method, paymentDetails };
   }
   const button = $('saveWithdrawProfileBtn');
   button.disabled = true;
@@ -2436,7 +2465,7 @@ async function saveWithdrawalPaymentProfile() {
   try {
     await apiRequest('/api/worker/payment-profiles', {
       method: 'POST',
-      body: JSON.stringify({ method, paymentDetails })
+      body: JSON.stringify(payload)
     });
     editingWithdrawalProfile = false;
     await loadWithdrawalPaymentProfiles();
@@ -3054,6 +3083,8 @@ async function loadReferralData() {
   if ($("referralInvited")) $("referralInvited").textContent = String(referral.totalInvited ?? 0);
   if ($("referralSuccessful")) $("referralSuccessful").textContent = String(referral.successfulReferrals ?? 0);
   if ($("referralEarnings")) $("referralEarnings").textContent = formatCoins(referral.earningsCoins ?? 0) + " coins";
+  if ($("referralMilestoneProgress")) $("referralMilestoneProgress").textContent = String(Number(referral.progressToNextMilestone || 0)) + " / 20";
+  if ($("referralMilestonesEarned")) $("referralMilestonesEarned").textContent = String(Number(referral.milestonesEarned || 0)) + " · 10,000 coins each";
 }
 
 async function copyReferralLink() {
