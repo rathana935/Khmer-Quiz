@@ -3496,6 +3496,9 @@ function loadCleanAdsHomeBanner() {
   }
 }
 
+// Request the CleanAds banner after the Home slot and SDK are available.
+loadCleanAdsHomeBanner();
+
 campaignFields();
 
 authenticateTelegram().then(authenticated => {
