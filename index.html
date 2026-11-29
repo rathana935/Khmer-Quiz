@@ -151,6 +151,17 @@ a{color:var(--blue);overflow-wrap:anywhere}
 .home-ad-placeholder span:last-child{font-size:11px;line-height:1.5}
 .home-sponsored-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:11px;color:#b8c7dc;font-size:11px}
 .home-sponsored-footer button{margin:0;padding:9px 12px;font-size:11px;white-space:nowrap}
+
+/* Compact responsive CleanAds banner for the Faucet page */
+.faucet-sponsored-card{background:linear-gradient(120deg,#1b2944,#30264c);border:1px solid #536987;border-radius:13px;padding:12px;margin:12px 0}
+.faucet-sponsored-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
+.faucet-sponsored-heading small{display:block;color:#b7c9e7;font-size:10px;font-weight:800;letter-spacing:1px;margin-bottom:4px}
+.faucet-sponsored-heading strong{display:block;color:#f4f7ff;font-size:15px;line-height:1.2}
+.faucet-ad-slot{width:100%;min-height:0;height:auto;margin:0 auto;display:block;background:transparent;border:0;border-radius:8px;overflow:hidden;text-align:center;position:relative;padding:0}
+.faucet-ad-slot iframe{display:block;max-width:100%;border:0;margin:0 auto}
+.faucet-ad-slot img{display:block;width:100%;max-width:100%;height:auto;object-fit:contain;border:0;margin:0 auto}
+.faucet-ad-slot>*{max-width:100%}
+.faucet-ad-placeholder{min-height:60px;display:flex;align-items:center;justify-content:center;padding:10px;color:#aebed6;font-size:12px;text-align:center}
 @media(max-width:380px){.home-sponsored-footer{align-items:flex-start;flex-direction:column}.home-sponsored-footer button{width:100%}}
 
 
@@ -256,10 +267,17 @@ a{color:var(--blue);overflow-wrap:anywhere}
 </section>
 <!-- FAUCET -->
 <section class="page" id="faucet">
-<div class="banner">
-<small>SPONSORED PLACEMENT · FAUCET</small>
-<strong>Your Faucet Advertisement</strong>
-<p>Sponsored content can appear here.</p>
+<div class="faucet-sponsored-card" aria-label="Faucet sponsored advertisement">
+  <div class="faucet-sponsored-heading">
+    <div>
+      <small>SPONSORED PLACEMENT · FAUCET</small>
+      <strong>Your Faucet Advertisement</strong>
+    </div>
+    <span class="home-ad-label">AD</span>
+  </div>
+  <div class="faucet-ad-slot" id="faucetAdSlot" aria-label="Faucet sponsored advertisement">
+    <div class="faucet-ad-placeholder" id="faucetAdPlaceholder">Sponsored content can appear here.</div>
+  </div>
 </div>
 <h2>🚰 Faucet</h2>
 <div class="card">
@@ -2332,8 +2350,9 @@ function go(id, button) {
     loadWalletTransactions();
     loadServiceOrders();
   }
- if (id === "faucet" && authToken) {
-  loadFaucetStatus();
+ if (id === "faucet") {
+  loadCleanAdsFaucetBanner();
+  if (authToken) loadFaucetStatus();
  }
  if (id === "watchAds" && authToken) {
   loadMonetagRewardStatus();
@@ -3500,6 +3519,44 @@ function loadCleanAdsHomeBanner() {
 
 // Request the CleanAds banner after the Home slot and SDK are available.
 loadCleanAdsHomeBanner();
+
+const CLEANADS_FAUCET_BANNER_PLACEMENT_ID = "pl_XuZ8-Id7sPRX";
+let cleanAdsFaucetBannerRequested = false;
+
+function loadCleanAdsFaucetBanner() {
+  const slot = $("faucetAdSlot");
+  const placeholder = $("faucetAdPlaceholder");
+  if (!slot || cleanAdsFaucetBannerRequested) return;
+
+  if (!window.CleanAds || typeof window.CleanAds.banner !== "function") {
+    console.warn("CleanAds Faucet banner SDK unavailable; keeping the placeholder.");
+    return;
+  }
+
+  cleanAdsFaucetBannerRequested = true;
+  try {
+    if (placeholder) placeholder.remove();
+    const result = window.CleanAds.banner({
+      placementId: CLEANADS_FAUCET_BANNER_PLACEMENT_ID,
+      container: slot
+    });
+    if (result && typeof result.catch === "function") {
+      result.catch(error => {
+        console.warn("CleanAds Faucet banner failed to load:", error);
+        cleanAdsFaucetBannerRequested = false;
+        if (!slot.querySelector("iframe, img, [data-cleanads]")) {
+          slot.innerHTML = '<div class="faucet-ad-placeholder" id="faucetAdPlaceholder">Sponsored content can appear here.</div>';
+        }
+      });
+    }
+  } catch (error) {
+    console.warn("CleanAds Faucet banner could not be initialized:", error);
+    cleanAdsFaucetBannerRequested = false;
+    if (!slot.querySelector("iframe, img, [data-cleanads]")) {
+      slot.innerHTML = '<div class="faucet-ad-placeholder" id="faucetAdPlaceholder">Sponsored content can appear here.</div>';
+    }
+  }
+}
 
 campaignFields();
 
