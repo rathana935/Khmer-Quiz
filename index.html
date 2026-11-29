@@ -1122,8 +1122,28 @@ async function loadProfile() {
   avatar.replaceChildren();
   avatar.textContent = initials;
 
-  // Telegram does not reliably include photo_url in initDataUnsafe.user.
-  // Fetch the image from our authenticated backend endpoint instead.
+  // Use Telegram's photo_url directly when Telegram provides it.
+  // This is optional, so retain the authenticated backend lookup as fallback.
+  const telegramPhotoUrl =
+    typeof telegramUser.photo_url === "string" &&
+    /^https:\/\//i.test(telegramUser.photo_url)
+      ? telegramUser.photo_url
+      : "";
+
+  if (telegramPhotoUrl) {
+    const image = document.createElement("img");
+    image.alt = "Telegram profile photo";
+    image.decoding = "async";
+    image.onerror = () => {
+      avatar.textContent = initials;
+    };
+    image.src = telegramPhotoUrl;
+    avatar.replaceChildren(image);
+    return;
+  }
+
+  // If Telegram did not include photo_url, retrieve the image securely
+  // through the authenticated backend endpoint (BOT_TOKEN stays server-side).
   try {
     const photoResponse = await fetch(API_URL + "/api/me/photo", {
       method: "GET",
