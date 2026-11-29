@@ -151,6 +151,13 @@ a{color:var(--blue);overflow-wrap:anywhere}
 .home-sponsored-footer button{margin:0;padding:9px 12px;font-size:11px;white-space:nowrap}
 @media(max-width:380px){.home-sponsored-footer{align-items:flex-start;flex-direction:column}.home-sponsored-footer button{width:100%}}
 
+
+.community-card { border-color: rgba(97,169,255,.45); }
+.community-links { display:grid; gap:10px; }
+.community-link { display:flex; align-items:center; justify-content:center; width:100%; min-height:46px; padding:12px 14px; border-radius:11px; text-decoration:none; font-weight:700; text-align:center; margin-top:10px; }
+.channel-link { color:#fff; background:linear-gradient(110deg,#1688e8,#1264c5); }
+.group-link { color:#fff; background:linear-gradient(110deg,#16a56a,#087c52); }
+
 </style>
 </head>
 <body>
@@ -216,6 +223,12 @@ a{color:var(--blue);overflow-wrap:anywhere}
 <div class="row"><h3>🎬 Watch Ads &amp; Earn</h3><span class="pill">Optional</span></div>
 <p class="muted">Choose to watch a rewarded ad and earn coins based on your active membership after AdsGram confirms a completed view. You can use the rest of the app without watching ads.</p>
 <button class="gold full" onclick="go('watchAds')">Open Watch Ads &amp; Earn</button>
+</div>
+<div class="card community-card">
+  <h3>🌐 Join Our Community</h3>
+  <p class="muted">Follow official announcements and connect with other Khmer Earn Marketplace members.</p>
+  <a class="community-link channel-link" href="https://t.me/KhmerEarnOfficial" target="_blank" rel="noopener noreferrer">📢 Official Channel</a>
+  <a class="community-link group-link" href="https://t.me/+4fVEkgzp6JoxZTU1" target="_blank" rel="noopener noreferrer">💬 Community Discussion Group</a>
 </div>
 </section>
 <!-- TASKS -->
