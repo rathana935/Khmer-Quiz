@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/>
-<meta content="#0b1120" name="theme-color"/>
+<meta content="#f3f6fb" name="theme-color"/>
 <title>Khmer Earn Marketplace</title>
 <!-- Monetag reward integration update: register ymid before requesting the rewarded ad. -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -171,13 +171,186 @@ a{color:var(--blue);overflow-wrap:anywhere}
 .channel-link { color:#fff; background:linear-gradient(110deg,#1688e8,#1264c5); }
 .group-link { color:#fff; background:linear-gradient(110deg,#16a56a,#087c52); }
 
+
+/* Professional independent-website shell */
+:root{--bg:#f3f6fb;--panel:#ffffff;--panel2:#eaf0f8;--text:#172b4d;--muted:#64748b;--gold:#b7791f;--blue:#2563eb;--green:#15803d;--red:#dc2626;--border:#dce4ef;color-scheme:light}
+body{background:var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;padding-bottom:28px;min-height:100vh}
+.site-header{position:sticky;top:0;z-index:20;min-height:72px;padding:12px 26px;background:rgba(255,255,255,.96);backdrop-filter:blur(14px);border-bottom:1px solid var(--border);box-shadow:0 4px 18px rgba(20,40,75,.05)}
+.brand-lockup{display:flex;align-items:center;gap:11px;min-width:0}
+.brand-mark{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:#eaf2ff;font-size:23px}
+.brand-copy{display:flex;flex-direction:column;gap:2px}
+.brand-copy strong{font-size:16px;letter-spacing:-.25px;color:#172b4d}
+.brand-copy small{font-size:10px;letter-spacing:1.1px;text-transform:uppercase;color:#8290a5;font-weight:800}
+.header-actions{display:flex;align-items:center;gap:12px}
+.balance{color:#9a650d;font-size:14px;font-weight:800;background:#fff7e6;border:1px solid #f4e4bd;border-radius:999px;padding:9px 13px}
+.balance small{font-size:10px;color:#a17b3b}
+.theme-toggle{margin:0;padding:9px 13px;background:#f0f4fa;color:#334155;border:1px solid #dbe4f0;border-radius:10px;font-size:12px;font-weight:750}
+.top-ad-wrap{max-width:1180px;margin:18px auto 8px;padding:0 18px 0 238px}
+.ad-slot{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;border:1px dashed #b8c8dc;border-radius:12px;background:linear-gradient(135deg,#f8fbff,#edf3fb);color:#7a8ba2;text-align:center;overflow:hidden}
+.ad-slot-label{font-size:9px;font-weight:850;letter-spacing:1px;color:#8293aa}
+.ad-placeholder-copy{font-size:12px;font-weight:700;color:#94a3b8}
+.ad-leaderboard{width:min(100%,970px);min-height:90px;margin:0 auto}
+.ad-medium-rectangle{width:min(100%,300px);height:250px;margin:18px auto 20px}
+.desktop-ad-rail{position:fixed;z-index:1;right:16px;top:154px;width:160px;display:flex;flex-direction:column;gap:18px}
+.ad-sidebar{width:160px;height:300px}
+.bottom-ad-wrap{max-width:1180px;margin:24px auto 16px;padding:0 18px 0 238px}
+.ad-bottom-leaderboard{width:min(100%,970px);height:90px;margin:0 auto}
+main{max-width:1180px;margin:0 auto 0 220px;padding:18px 24px;min-height:65vh}
+.page.active{animation:pageFade .18s ease-out}
+@keyframes pageFade{from{opacity:.75;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+h2{font-size:25px;letter-spacing:-.55px;color:var(--text);margin:18px 0}
+h3{color:var(--text);letter-spacing:-.2px}
+p{color:#52637b}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:19px;margin:14px 0;box-shadow:0 5px 20px rgba(28,53,89,.035)}
+.stat{background:linear-gradient(145deg,#fff,#f7faff);border:1px solid var(--border);border-radius:14px;color:#64748b;padding:16px}
+.stat strong{color:#1d4ed8;font-size:22px}
+.grid{gap:12px}
+button{border-radius:10px;transition:transform .15s ease,box-shadow .15s ease,background .15s ease}
+button:not(:disabled):hover{transform:translateY(-1px);box-shadow:0 5px 14px rgba(37,99,235,.13)}
+button.dark{background:#edf2f8;color:#334155;border:1px solid #d9e2ee}
+button.gold{background:#f3c86b;color:#49330a}
+button.full{min-height:44px}
+.muted{color:#64748b}
+.pill,.status{background:#eaf2ff;color:#2455a6}
+.feature{border-bottom-color:#e7edf5}
+.feature strong{color:#1d4ed8}
+label{color:#475569;font-weight:650}
+input,select,textarea{background:#fff;color:#172b4d;border:1px solid #d4deeb;border-radius:10px}
+input:focus,select:focus,textarea:focus{outline:3px solid rgba(37,99,235,.13);border-color:#6495e8}
+.notice{background:#fff7e6;border-color:#f0dca9;color:#805d18}
+.notice.success{background:#ecfdf5;border-color:#a7e7c5;color:#166534}
+.notice.error{background:#fff1f2;border-color:#fecdd3;color:#9f1239}
+.tabs button.selected{background:#2563eb;color:#fff}
+nav{position:fixed;z-index:15;top:72px;bottom:0;left:0;right:auto;width:204px;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:5px;padding:18px 12px;background:#fff;border-top:0;border-right:1px solid var(--border);box-shadow:4px 0 18px rgba(20,40,75,.035);overflow-y:auto}
+nav button{display:flex;align-items:center;justify-content:flex-start;gap:12px;flex:0 0 auto;width:100%;min-height:44px;padding:10px 13px;margin:0;border-radius:10px;background:transparent;color:#64748b;text-align:left;font-size:13px;font-weight:700}
+nav button.active{background:#eaf2ff;color:#1d4ed8}
+nav span{display:inline-grid;place-items:center;width:22px;margin:0;font-size:17px}
+.home-sponsored-card{background:linear-gradient(135deg,#eff6ff,#f5f3ff);border:1px solid #d8e5f8;box-shadow:0 8px 24px rgba(28,53,89,.06)}
+.home-sponsored-heading small{color:#647da0}
+.home-sponsored-heading strong{color:#1e3a5f}
+.home-sponsored-footer{color:#64748b}
+.home-sponsored-footer button{background:#e7eef8;color:#334155}
+.home-ad-slot{border:1px dashed #b8c8dc;border-radius:10px;background:#f8fbff}
+.home-ad-placeholder{color:#8192a8}
+.home-ad-placeholder strong{color:#52637b}
+.operator-option,.game-catalog-card,.ml-package-option,.shop-category{background:#fff!important;color:#334155!important;border-color:#dce4ef!important}
+.operator-option.selected,.game-catalog-card.selected,.ml-package-option.selected,.shop-category.active{background:#eff6ff!important;border-color:#7aa7ef!important}
+.operator-name,.game-catalog-card strong,.ml-package-option strong{color:#334155}
+.operator-logo{box-shadow:0 1px 4px rgba(20,40,75,.1)}
+.game-catalog-card small,.shop-product-info p,.shop-count{color:#64748b}
+.shop-hero{background:linear-gradient(115deg,#eaf2ff,#edf2ff 58%,#f4edff);border-color:#d8e5f8}
+.shop-hero-copy>span,.shop-hero-copy strong{color:#1e3a5f}
+.shop-hero-copy small{color:#52637b}
+.shop-search-wrap input,.shop-empty-state,.shop-product-card,.shop-product-image{background:#fff}
+.shop-empty-state{border-color:#dce4ef}
+.shop-empty-icon{background:#eaf2ff}
+.shop-product-info>strong{color:#253b59}
+.shop-product-bottom b{color:#9a650d}
+.proof-box{background:#f8fbff;border-color:#dce4ef}
+a{color:#1d4ed8}
+body[data-theme="dark"]{--bg:#0d1524;--panel:#172338;--panel2:#22324a;--text:#edf3fc;--muted:#a8b7cb;--gold:#f2c45e;--blue:#75b5ff;--green:#42d6a0;--red:#ff7d8b;--border:#2b3d58;color-scheme:dark;background:var(--bg);color:var(--text)}
+body[data-theme="dark"] .site-header,body[data-theme="dark"] nav{background:#111d30;border-color:#2b3d58}
+body[data-theme="dark"] .brand-copy strong,body[data-theme="dark"] h2,body[data-theme="dark"] h3{color:#edf3fc}
+body[data-theme="dark"] .brand-copy small,body[data-theme="dark"] p,body[data-theme="dark"] .muted{color:#a8b7cb}
+body[data-theme="dark"] .brand-mark{background:#263a58}
+body[data-theme="dark"] .theme-toggle{background:#22324a;color:#e8effa;border-color:#354963}
+body[data-theme="dark"] .balance{background:#342b19;color:#f2c45e;border-color:#65512c}
+body[data-theme="dark"] .balance small{color:#d7bd83}
+body[data-theme="dark"] .card,body[data-theme="dark"] .stat,body[data-theme="dark"] .proof-box,body[data-theme="dark"] .shop-product-card,body[data-theme="dark"] .shop-product-image,body[data-theme="dark"] .shop-empty-state{background:var(--panel);border-color:var(--border);color:var(--text)}
+body[data-theme="dark"] .stat{background:var(--panel2)}
+body[data-theme="dark"] .stat strong,body[data-theme="dark"] .feature strong{color:#f2c45e}
+body[data-theme="dark"] .feature{border-color:var(--border)}
+body[data-theme="dark"] label{color:#d5e0ef}
+body[data-theme="dark"] input,body[data-theme="dark"] select,body[data-theme="dark"] textarea{background:#0e192b;color:#edf3fc;border-color:#354963}
+body[data-theme="dark"] .notice{background:#342b19;border-color:#65512c;color:#f4d995}
+body[data-theme="dark"] .notice.success{background:#12372d;border-color:#246b52;color:#a8f1d3}
+body[data-theme="dark"] .notice.error{background:#3b2027;border-color:#763b48;color:#ffc0c8}
+body[data-theme="dark"] .pill,body[data-theme="dark"] .status{background:#263b61;color:#d4e1ff}
+body[data-theme="dark"] button.dark{background:#26364e;color:#edf3fc;border-color:#354963}
+body[data-theme="dark"] nav button{color:#a8b7cb}
+body[data-theme="dark"] nav button.active{background:#263b61;color:#91c2ff}
+body[data-theme="dark"] .home-sponsored-card{background:linear-gradient(145deg,#172943 0%,#242447 58%,#30264c 100%);border-color:#465b7d}
+body[data-theme="dark"] .home-sponsored-heading small{color:#b7c9e7}
+body[data-theme="dark"] .home-sponsored-heading strong{color:#f4f7ff}
+body[data-theme="dark"] .home-sponsored-footer{color:#b8c7dc}
+body[data-theme="dark"] .home-ad-slot{background:#101a2b;border-color:#465b7d}
+body[data-theme="dark"] .home-ad-placeholder,body[data-theme="dark"] .home-ad-placeholder strong{color:#b8c7dc}
+body[data-theme="dark"] .ad-slot{background:#172338;border-color:#405574;color:#a8b7cb}
+body[data-theme="dark"] .ad-slot-label{color:#a8b7cb}
+body[data-theme="dark"] .ad-placeholder-copy{color:#8497b2}
+body[data-theme="dark"] .operator-option,body[data-theme="dark"] .game-catalog-card,body[data-theme="dark"] .ml-package-option,body[data-theme="dark"] .shop-category{background:#101a2b!important;color:#edf3fc!important;border-color:#354963!important}
+body[data-theme="dark"] .operator-option.selected,body[data-theme="dark"] .game-catalog-card.selected,body[data-theme="dark"] .ml-package-option.selected,body[data-theme="dark"] .shop-category.active{background:#26334a!important;border-color:#f2c45e!important}
+body[data-theme="dark"] .operator-name,body[data-theme="dark"] .game-catalog-card strong,body[data-theme="dark"] .ml-package-option strong{color:#edf3fc}
+body[data-theme="dark"] .shop-hero{background:linear-gradient(115deg,#263f66,#334d70 58%,#55406e);border-color:#486083}
+body[data-theme="dark"] .shop-hero-copy>span,body[data-theme="dark"] .shop-hero-copy strong{color:#fff}
+body[data-theme="dark"] .shop-hero-copy small{color:#d4def0}
+body[data-theme="dark"] .shop-search-wrap input,body[data-theme="dark"] .shop-empty-icon{background:#101a2b}
+body[data-theme="dark"] .shop-empty-state{border-color:#3a4c68}
+body[data-theme="dark"] .shop-product-info>strong{color:#edf3fc}
+body[data-theme="dark"] .shop-product-bottom b{color:#f4c45c}
+body[data-theme="dark"] .ad-slot{background:#172338;border-color:#405574}
+body[data-theme="dark"] .ad-slot-label{color:#a8b7cb}
+body[data-theme="dark"] .ad-placeholder-copy{color:#8497b2}
+@media(min-width:1500px){main{margin-left:220px;margin-right:190px}.top-ad-wrap,.bottom-ad-wrap{margin-left:220px;margin-right:190px;padding-left:18px;padding-right:18px}}
+@media(max-width:1499px){.desktop-ad-rail{display:none}}
+@media(max-width:900px){
+  body{padding-bottom:88px}
+  .site-header{padding:11px 15px;min-height:64px}
+  .brand-mark{width:38px;height:38px}
+  .brand-copy strong{font-size:14px}
+  .header-actions{gap:7px}
+  .balance{font-size:12px;padding:8px 10px}
+  .theme-toggle{font-size:11px;padding:8px 9px}
+  .top-ad-wrap{margin:12px auto 4px;padding:0 12px}
+  .ad-leaderboard{min-height:70px}
+  .desktop-ad-rail{display:none}
+  main{max-width:100%;margin:0 auto;padding:12px 14px}
+  nav{top:auto;bottom:0;left:0;right:0;width:auto;height:auto;min-height:68px;flex-direction:row;justify-content:space-around;align-items:stretch;padding:7px 3px calc(7px + env(safe-area-inset-bottom));gap:2px;border-right:0;border-top:1px solid var(--border);overflow-x:auto;overflow-y:hidden}
+  nav button{width:auto;min-width:0;flex:1 0 auto;min-height:48px;flex-direction:column;justify-content:center;gap:2px;padding:5px 4px;font-size:10px;text-align:center}
+  nav span{width:auto;font-size:17px}
+  .bottom-ad-wrap{margin:15px auto 12px;padding:0 12px}
+  .ad-bottom-leaderboard{height:60px}
+}
+@media(max-width:480px){
+  .brand-copy small{display:none}
+  .brand-copy strong{font-size:12px}
+  .brand-mark{width:34px;height:34px;font-size:19px}
+  .header-actions{gap:5px}
+  .balance{font-size:10px;padding:7px 8px}
+  .balance small{display:none}
+  .theme-toggle{font-size:10px;padding:7px 8px}
+  .ad-leaderboard{min-height:58px}
+  .ad-slot-label{font-size:8px}
+  .ad-placeholder-copy{font-size:10px}
+  h2{font-size:21px}
+  .card{padding:14px}
+  .bottom-ad-wrap{margin-bottom:10px}
+}
+@media(prefers-reduced-motion:reduce){.page.active,button{animation:none;transition:none}}
+
 </style>
 </head>
 <body>
-<header>
-<strong>🇰🇭 Khmer Earn Marketplace</strong>
-<span class="balance">🪙 <span id="coinBalance">0</span></span>
+<header class="site-header">
+  <div class="brand-lockup">
+    <span class="brand-mark" aria-hidden="true">🇰🇭</span>
+    <span class="brand-copy"><strong>Khmer Earn Marketplace</strong><small>Earn · Shop · Grow</small></span>
+  </div>
+  <div class="header-actions">
+    <span class="balance">🪙 <span id="coinBalance">0</span> <small>coins</small></span>
+    <button class="theme-toggle" id="themeToggle" type="button" onclick="toggleTheme()" aria-label="Switch color theme">🌙 Dark mode</button>
+  </div>
 </header>
+<div class="top-ad-wrap">
+  <div class="ad-slot ad-leaderboard" id="topLeaderboardAd" aria-label="Top leaderboard advertisement">
+    <span class="ad-slot-label">ADVERTISEMENT · LEADERBOARD · 728 × 90</span>
+    <span class="ad-placeholder-copy">Your banner advertisement</span>
+  </div>
+</div>
+<div class="desktop-ad-rail" aria-label="Sidebar advertising">
+  <div class="ad-slot ad-sidebar" id="sidebarAdTop"><span class="ad-slot-label">ADVERTISEMENT · 160 × 300</span><span class="ad-placeholder-copy">Banner ad space</span></div>
+  <div class="ad-slot ad-sidebar" id="sidebarAdBottom"><span class="ad-slot-label">ADVERTISEMENT · 160 × 300</span><span class="ad-placeholder-copy">Banner ad space</span></div>
+</div>
 <main>
 <!-- HOME -->
 <section class="page active" id="home">
@@ -210,6 +383,10 @@ a{color:var(--blue);overflow-wrap:anywhere}
 <div class="stat">Membership<strong id="homePlan">Free</strong></div>
 <div class="stat">Available tasks<strong id="homeTaskCount">Loading...</strong></div>
 <div class="stat">Account mode<strong>Worker + Advertiser</strong></div>
+</div>
+<div class="ad-slot ad-medium-rectangle" id="homeRectangleAd" aria-label="In-content advertisement">
+  <span class="ad-slot-label">ADVERTISEMENT · 300 × 250</span>
+  <span class="ad-placeholder-copy">Sponsored banner space</span>
 </div>
 <div class="card">
 <div class="row">
@@ -884,7 +1061,12 @@ a{color:var(--blue);overflow-wrap:anywhere}
 <button class="dark full" onclick="go('invite')">Invite Friends</button>
 </section>
 </main>
-<nav>
+<div class="bottom-ad-wrap">
+  <div class="ad-slot ad-bottom-leaderboard" id="bottomLeaderboardAd" aria-label="Bottom leaderboard advertisement">
+    <span class="ad-slot-label">ADVERTISEMENT · 970 × 90</span><span class="ad-placeholder-copy">Bottom banner space</span>
+  </div>
+</div>
+<nav aria-label="Main navigation">
 <button class="active" onclick="go('home',this)"><span>🏠</span>Home</button>
 <button onclick="go('tasks',this)"><span>📋</span>Tasks</button>
 <button onclick="go('wallet',this)"><span>💰</span>Wallet</button>
@@ -906,6 +1088,27 @@ const MARKETPLACE_INTERSTITIAL_DAILY_LIMIT = 10;
 const MARKETPLACE_INTERSTITIAL_LAST_KEY = "kem_market_interstitial_last";
 let marketplaceInterstitialBusy = false;
 let adsunInterstitialController = null;
+
+// Persistent light/dark theme for the independent website UI.
+function setTheme(theme) {
+  const nextTheme = theme === "dark" ? "dark" : "light";
+  document.body.dataset.theme = nextTheme;
+  try { localStorage.setItem("kem_theme", nextTheme); } catch (_) {}
+  const button = document.getElementById("themeToggle");
+  if (button) {
+    button.textContent = nextTheme === "dark" ? "☀️ Light mode" : "🌙 Dark mode";
+    button.setAttribute("aria-label", nextTheme === "dark" ? "Switch to light mode" : "Switch to dark mode");
+  }
+}
+function toggleTheme() {
+  setTheme(document.body.dataset.theme === "dark" ? "light" : "dark");
+}
+(function initializeTheme() {
+  let savedTheme = "light";
+  try { savedTheme = localStorage.getItem("kem_theme") || "light"; } catch (_) {}
+  document.documentElement.dataset.theme = savedTheme === "dark" ? "dark" : "light";
+  document.addEventListener("DOMContentLoaded", () => setTheme(savedTheme));
+})();
 
 const tg = window.Telegram?.WebApp;
 
