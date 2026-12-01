@@ -221,8 +221,7 @@ async function downloadEarningsCsv(){
   }catch(e){toast(e.message,true)}finally{btn.disabled=false}
 }
 function renderDeposits(){
- const q=($("depositSearch")?.value||"").toLowerCase();
- const items=dataStore.deposits.filter(x=>(String(x.username||"")+" "+String(x.telegram_id||"")+" "+String(x.payment_reference||"")).toLowerCase().includes(q));
+ const items = dataStore.deposits;
  $("depositsTable").innerHTML=table(["Advertiser","Amount","Method & reference","Submitted","Status","Action"],items.map(x=>`<tr><td><b>${esc(x.username||x.first_name||"Telegram user")}</b><small>ID: ${esc(x.telegram_id)}</small></td><td><b>${esc(x.amount_usd||usdMicros(x.amount_usd_micros))}</b></td><td>${esc(x.method)}<small>Ref: ${esc(x.payment_reference)}</small><small>${esc(x.payment_details||"")}</small></td><td>${dateText(x.created_at)}</td><td>${pill(x.status)}</td><td>${x.status==="pending"?`<div class="rowbuttons"><button class="success" onclick="reviewDeposit('${esc(x.id)}','approve')">Approve</button><button class="danger" onclick="reviewDeposit('${esc(x.id)}','reject')">Reject</button></div>`:"—"}</td></tr>`));
 }
 function renderWithdrawals(){
