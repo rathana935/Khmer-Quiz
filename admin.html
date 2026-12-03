@@ -40,6 +40,7 @@ main{padding:26px;max-width:1500px;width:100%;margin:auto}.top{display:flex;just
       <button data-page="campaigns">▤ &nbsp; Campaigns</button>
       <button data-page="submissions">✓ &nbsp; Task submissions</button>
       <button data-page="products">▣ &nbsp; Products</button>
+      <button data-page="redeemcodes">🎟️ &nbsp; Promotional codes</button>
       <button data-page="serviceorders">📱 &nbsp; Phone / Game orders <span id="serviceOrderBadge" class="pill pending" style="margin-left:5px">0</span></button>
       <button data-page="storeorders">🛍️ &nbsp; Store orders <span id="storeOrderBadge" class="pill pending" style="margin-left:5px">0</span></button>
     </div>
@@ -83,6 +84,21 @@ main{padding:26px;max-width:1500px;width:100%;margin:auto}.top{display:flex;just
     <section class="page" id="page-storeorders">
       <div class="notice">ABA and USDT payments must be independently verified in your bank or TON wallet before moving an order to Processing. Rejecting an order restores stock. Worker Coins are refunded automatically; ABA / USDT refunds must be sent manually outside the app.</div>
       <div class="panel"><div class="toolbar"><h2>Customer shopping orders</h2><div class="filters"><select id="storeOrderStatus"><option value="all">All statuses</option><option value="pending_payment">Pending payment</option><option value="processing">Processing</option><option value="completed">Completed</option><option value="rejected">Rejected</option></select><button onclick="refreshStoreOrders()">Refresh orders</button></div></div><div id="storeOrdersTable" class="empty">Loading store orders…</div></div>
+    </section>
+    <section class="page" id="page-redeemcodes">
+      <div class="notice">Each promotional code rewards exactly 50 coins, can be redeemed by up to 300 members, and each member can redeem it only once. The full code is displayed only once after creation—copy it before leaving this page.</div>
+      <div class="panel">
+        <div class="toolbar"><h2>Create promotional code</h2></div>
+        <form id="redeemCodeForm" class="product-form">
+          <label class="wide">Custom code (optional)<input id="newRedeemCode" maxlength="32" placeholder="Leave blank to generate a secure code" autocomplete="off"></label>
+          <div class="wide actions"><button class="primary" id="createRedeemCodeBtn" type="submit">Create code · 50 coins · 300 members</button></div>
+        </form>
+        <div id="newRedeemCodeResult" class="notice hidden" role="status"></div>
+      </div>
+      <div class="panel">
+        <div class="toolbar"><h2>Promotional code history</h2><button class="ghost" type="button" id="refreshRedeemCodesBtn">Refresh codes</button></div>
+        <div id="redeemCodesTable" class="empty">Unlock the dashboard to load promotional codes.</div>
+      </div>
     </section>
     <section class="page" id="page-products">
       <div class="notice">Manage products sold by your own store. Customer prices include the 2% store markup, calculated automatically from your base price. Product images currently use image URLs.</div>
@@ -144,11 +160,12 @@ function showPage(name){
   document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
   $("page-"+name).classList.add("active");
   document.querySelectorAll(".nav button").forEach(x=>x.classList.toggle("active",x.dataset.page===name));
-  $("pageTitle").textContent=({overview:"Overview",deposits:"Advertiser deposits",withdrawals:"Worker withdrawals",campaigns:"Campaigns",submissions:"Task submissions",products:"Product Management",storeorders:"Store Orders",serviceorders:"Phone & Game Top Up Orders",earnings:"User Earnings / CSV"})[name];
+  $("pageTitle").textContent=({overview:"Overview",deposits:"Advertiser deposits",withdrawals:"Worker withdrawals",campaigns:"Campaigns",submissions:"Task submissions",products:"Product Management",redeemcodes:"Promotional Codes",storeorders:"Store Orders",serviceorders:"Phone & Game Top Up Orders",earnings:"User Earnings / CSV"})[name];
   if(name!=="overview")renderAll();
   if(name==="storeorders")refreshStoreOrders();
   if(name==="serviceorders")refreshServiceOrders();
   if(name==="earnings")loadEarningsReport();
+  if(name==="redeemcodes")refreshRedeemCodes();
 }
 function pill(status){return `<span class="pill ${esc(String(status||"").toLowerCase())}">${esc(status||"unknown")}</span>`}
 function table(headers,rows){if(!rows.length)return '<div class="empty">No records found.</div>';return `<div class="tablewrap"><table><thead><tr>${headers.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`}
@@ -334,6 +351,48 @@ function editProduct(id){const x=dataStore.products.find(p=>p.id===id);if(!x)ret
 async function deleteProduct(id){if(!confirm("Delete this product from your store?"))return;try{await api(`/api/admin/products/${encodeURIComponent(id)}`,{method:"DELETE"});toast("Product deleted.");await refreshAll()}catch(e){toast(e.message,true)}}
 $("productForm").addEventListener("submit",async e=>{e.preventDefault();const id=$("productId").value;const payload={name:$("productName").value.trim(),category:$("productCategory").value.trim(),description:$("productDescription").value.trim(),imageUrl:$("productImage").value.trim(),basePrice:Number($("productPrice").value),stock:Number($("productStock").value),isFeatured:$("productFeatured").value==="true",isActive:$("productActive").value==="true"};try{await api(id?`/api/admin/products/${encodeURIComponent(id)}`:"/api/admin/products",{method:id?"PATCH":"POST",body:JSON.stringify(payload)});toast(id?"Product updated.":"Product added.");clearProductForm();await refreshAll()}catch(e){toast(e.message,true)}});
 $("productPrice").addEventListener("input",updatePricePreview);$("clearProductBtn").addEventListener("click",clearProductForm);$("productSearch").addEventListener("input",renderProducts);
+
+async function refreshRedeemCodes() {
+  try {
+    const data = await api("/api/admin/redeem-codes");
+    const codes = data.codes || [];
+    $("redeemCodesTable").innerHTML = table(["Code","Reward","Redemptions","Created","Status / action"], codes.map(c => {
+      const count = Number(c.redeemed_count || 0), limit = Number(c.max_redemptions || 300);
+      const active = Boolean(c.is_active) && count < limit;
+      const status = !c.is_active ? "inactive" : count >= limit ? "limit reached" : "active";
+      const action = count < limit ? `<button class="${active ? "danger" : "success"}" onclick="setRedeemCodeActive(${Number(c.id)},${!active})">${active ? "Deactivate" : "Activate"}</button>` : "—";
+      return `<tr><td><b>${esc(c.code_label)}</b><small>Code #${esc(c.id)}</small></td><td>50 coins</td><td><b>${count} / ${limit}</b></td><td>${dateText(c.created_at)}</td><td>${pill(status)}<div class="rowbuttons" style="margin-top:7px">${action}</div></td></tr>`;
+    }));
+  } catch (e) { $("redeemCodesTable").innerHTML = '<div class="empty">Could not load promotional codes: ' + esc(e.message) + '</div>'; }
+}
+async function setRedeemCodeActive(id, active) {
+  try {
+    await api("/api/admin/redeem-codes/" + encodeURIComponent(id), { method: "PATCH", body: JSON.stringify({ active }) });
+    toast(active ? "Promotional code activated." : "Promotional code deactivated.");
+    await refreshRedeemCodes();
+  } catch (e) { toast(e.message, true); }
+}
+$("redeemCodeForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const button = $("createRedeemCodeBtn");
+  button.disabled = true;
+  $("newRedeemCodeResult").classList.add("hidden");
+  try {
+    const data = await api("/api/admin/redeem-codes", { method: "POST", body: JSON.stringify({ code: $("newRedeemCode").value.trim() }) });
+    $("newRedeemCode").value = "";
+    const result = $("newRedeemCodeResult");
+    result.className = "notice ok";
+    result.innerHTML = '<strong>Code created — copy it now:</strong><br><code style="font-size:18px;letter-spacing:1px">' + esc(data.generatedCode) + '</code> <button type="button" onclick="copyRedeemCode(\'' + esc(data.generatedCode) + '\')">Copy code</button><br><small>50 coins per member · maximum 300 members. The full code will not be shown again.</small>';
+    await refreshRedeemCodes();
+    toast("Promotional code created.");
+  } catch (e) { toast(e.message, true); }
+  finally { button.disabled = false; }
+});
+function copyRedeemCode(code) {
+  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(code).then(() => toast("Code copied.")).catch(() => toast("Copy failed; select and copy the code manually.", true));
+  else toast("Clipboard unavailable; select and copy the code manually.", true);
+}
+$("refreshRedeemCodesBtn").addEventListener("click", refreshRedeemCodes);
 
 $("loginBtn").addEventListener("click",unlock);$("secretInput").addEventListener("keydown",e=>{if(e.key==="Enter")unlock()});
 $("refreshBtn").addEventListener("click",refreshAll);$("lockBtn").addEventListener("click",lock);
