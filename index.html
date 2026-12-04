@@ -1,6 +1,15 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-WFFF4CP3');</script>
+<!-- End Google Tag Manager -->
+<!-- AdSense: add the approved ca-pub publisher ID and loader after AdSense approval. -->
+
 <meta name="monetag" content="3f33c9b1c152f2b65113929473fbd780">
 <meta name="clckd" content="dd85779f586a6e3a638e56fe076150fa" />
 <meta name="85a7cfd59641c5ae1f11fab567399e27ea051411" content="85a7cfd59641c5ae1f11fab567399e27ea051411" />
@@ -25,6 +34,11 @@ button,input,select{font:inherit}button{cursor:pointer}.app{min-height:100vh}.si
 </style>
 </head>
 <body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-WFFF4CP3"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+
 <div class="app">
 <aside class="sidebar">
   <div class="brand"><div class="brand-mark">K</div><span>Khmer Earn<br>Marketplace</span></div>
@@ -93,6 +107,17 @@ const themeToggle=document.getElementById('themeToggle');
 if(localStorage.getItem('kem-theme')==='dark')document.body.classList.add('dark');
 function updateThemeIcon(){themeToggle.textContent=document.body.classList.contains('dark')?'☀':'☾';}
 updateThemeIcon();themeToggle.addEventListener('click',()=>{document.body.classList.toggle('dark');localStorage.setItem('kem-theme',document.body.classList.contains('dark')?'dark':'light');updateThemeIcon();});
+</script>
+
+<script>
+// Send privacy-conscious custom events to Google Tag Manager / GA4.
+// Configure matching GA4 Event tags in the GTM container before relying on reports.
+window.kemTrack = function(eventName, parameters) {
+  var allowed = ['sign_up', 'login', 'faucet_claim', 'referral_signup'];
+  if (!allowed.includes(eventName)) return;
+  window.dataLayer = window.dataLayer || [];
+  window.dataLayer.push(Object.assign({ event: eventName }, parameters || {}));
+};
 </script>
 </body>
 </html>
